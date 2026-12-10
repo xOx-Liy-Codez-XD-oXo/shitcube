@@ -155,11 +155,19 @@ int main(int argc, char ** argv) {
 			//SDL_FillRect(windowSurface, NULL, SDL_MapRGB(windowSurface->format, 0, 0, 0));
 			for(int i = 0; i < (640*480); i++) {
 				int i3 = i * 3;
-				int i4 = i * 4; //assume RGBA32 erroneously
+				int i4 = i * 4; //i've only ever witnessed these two pixel formats
+				#ifdef LE
 				((u8 *)(windowSurface->pixels))[i4  ] = ((u8 *)xfbConv)[i3+2];
 				((u8 *)(windowSurface->pixels))[i4+1] = ((u8 *)xfbConv)[i3+1];
 				((u8 *)(windowSurface->pixels))[i4+2] = ((u8 *)xfbConv)[i3  ];
 				((u8 *)(windowSurface->pixels))[i4+3] = 255;
+				#endif
+				#ifdef BE
+				((u8 *)(windowSurface->pixels))[i4  ] = 255;
+				((u8 *)(windowSurface->pixels))[i4+1] = ((u8 *)xfbConv)[i3  ];
+				((u8 *)(windowSurface->pixels))[i4+2] = ((u8 *)xfbConv)[i3+1];
+				((u8 *)(windowSurface->pixels))[i4+3] = ((u8 *)xfbConv)[i3+2];
+				#endif
 			}
 			SDL_UpdateWindowSurface(window);
 			#endif
