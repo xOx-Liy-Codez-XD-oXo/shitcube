@@ -69,7 +69,8 @@ u8 memory_read8(u32 addr) {
 }
 
 void memory_write32(u32 addr, u32 data) {
-	/* printf("MEMORY write32 %08x  ", addr); */
+	//printf("%c%c%c%c", (data>>24), (data>>16), (data>>8), data);
+	//printf("MEMORY write32 %08x  ", addr);
 	if(((addr >> 24) & 0x0F) == 0x0C) {
 		hardwarereg_write32(addr, data);
 		return;
@@ -83,7 +84,8 @@ void memory_write32(u32 addr, u32 data) {
 }
 
 void memory_write16(u32 addr, u16 data) {
-	/* printf("MEMORY write16 %08x  ", addr); */
+	//printf("%c%c", (data>>8), data);
+	//printf("MEMORY write16 %08x  ", addr);
 	if(((addr >> 24) & 0x0F) == 0x0C) {
 		hardwarereg_write16(addr, data);
 		return;
@@ -93,11 +95,12 @@ void memory_write16(u32 addr, u16 data) {
 		printf("\nMEMORY unimpl write16 %08x", addr);
 		return;
 	}
-	((u16 *)((u8 *)mem_arenaA + addr))[0] = swaponle_u32(data);
+	((u16 *)((u8 *)mem_arenaA + addr))[0] = swaponle_u16(data);
 }
 
 void memory_write8(u32 addr, u8 data) {
-	/* printf("MEMORY write8 %08x  ", addr); */
+	//printf("%c", data);
+	//printf("MEMORY write8 %08x  ", addr);
 	if(((addr >> 24) & 0x0F) == 0x0C) printf("\nREGBLOCK WRITE8");
 	addr &= ~0xF0000000;
 	if(addr > 25165824) {

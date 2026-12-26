@@ -15,5 +15,6 @@ graphics/xfb.c \
 -Wall -Wpedantic \
 -std=c99 \
 -O3 -ffast-math \
+-march=native \
 \
 -DLE -DSHITCUBE_SDL -lsdl2 
