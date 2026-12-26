@@ -58,7 +58,7 @@ u16 memory_read16(u32 addr) {
 u8 memory_read8(u32 addr) {
 	/* printf("MEMORY read16 %08x  ", addr); */
 	if(((addr >> 24) & 0x0F) == 0x0C) {
-		return hardwarereg_read16(addr);
+		return hardwarereg_read8(addr);
 	}
 	addr &= ~0xF0000000;
 	if(addr > 25165824) {
@@ -101,7 +101,11 @@ void memory_write16(u32 addr, u16 data) {
 void memory_write8(u32 addr, u8 data) {
 	//printf("%c", data);
 	//printf("MEMORY write8 %08x  ", addr);
-	if(((addr >> 24) & 0x0F) == 0x0C) printf("\nREGBLOCK WRITE8");
+	if(((addr >> 24) & 0x0F) == 0x0C) {
+		printf("\nREGBLOCK WRITE8");
+		hardwarereg_write8(addr, data);
+		return;
+	}
 	addr &= ~0xF0000000;
 	if(addr > 25165824) {
 		printf("\nMEMORY unimpl write8  %08x", addr);

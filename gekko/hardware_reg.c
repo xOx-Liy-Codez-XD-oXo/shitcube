@@ -69,7 +69,46 @@ void hardwarereg_write16(u32 addr, u16 data) {
 	//((u16 *)((u8 *)hardwareregs + maskaddr))[0] = swaponle_u16(data);
 }
 
+void hardwarereg_write8(u32 addr, u8 data) {
+	u32 maskaddr = addr & 0x0FFF;
+	switch((addr >> 8) & 0xFF) {
+		case 0x20:
+			((u8 *)((u8 *)viregs + maskaddr))[0] = data;
+			break;
+		case 0x30:
+			((u8 *)((u8 *)piregs + maskaddr))[0] = data;
+			break;
+		case 0x70:
+			printf("%c", data);
+			break;
+	}
+}
+
+
 int dspread = 0;
+
+u16 hardwarereg_read8(u32 addr) {
+	u32 maskaddr = addr & 0x0FFF;
+	switch((addr >> 8) & 0xFF) {
+		case 0x30: //pi
+			printf("HELO \n");
+			return *(u8 *)((u8 *)piregs + maskaddr);
+		case 0x50: //dsp
+			/* todo forward to a dsp interpreter ig */
+			switch(addr & 0xFF) {
+				case 0x04:
+					dspread ^= 1;
+					if(dspread) return 0x00;
+					else return 0x00;
+				case 0x06:
+					return 0x80;
+				case 0x0a:
+					return 0x20;
+			}
+	}
+	//return swaponle_u16(*(u16 *)((u8 *)hardwareregs + maskaddr));
+	return 0x00;
+}
 
 u16 hardwarereg_read16(u32 addr) {
 	u32 maskaddr = addr & 0x0FFF;

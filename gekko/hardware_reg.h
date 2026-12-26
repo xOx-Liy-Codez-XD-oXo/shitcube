@@ -38,8 +38,10 @@ void hardwarereg_free(void);
 
 void hardwarereg_write32(u32 addr, u32 data);
 void hardwarereg_write16(u32 addr, u16 data);
+void hardwarereg_write8(u32 addr, u8 data);
 u32 hardwarereg_read32(u32 addr);
 u16 hardwarereg_read16(u32 addr);
+u16 hardwarereg_read8(u32 addr);
 
 void hardwarereg_printall(void);
 
