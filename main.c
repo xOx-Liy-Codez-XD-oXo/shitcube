@@ -104,11 +104,11 @@ int main(int argc, char ** argv) {
 			}
 
 			u32 swapaddr = swaponle_u32(viregs[7]);
+			u8 page = (swapaddr & 0x10000000) >> 24;
 			//u32 xof = (swapaddr >> 24) & 0x0f;
-			swapaddr &= 0x00FFFFC0;
 			//swapaddr += xof;
-			if(swapaddr & 0x10000000) xfbbase = (u8 *)mem_arenaA + (swapaddr << 5); /* page offset bit */
-			else xfbbase = (u8 *)mem_arenaA + (swapaddr);
+			if(page) xfbbase = (u8 *)mem_arenaA + ((swapaddr & 0x0FFFFFC0) << 5); /* page offset bit */
+			else xfbbase = (u8 *)mem_arenaA + (swapaddr & 0x00FFFFE0);
 
 			//printf("%08x\n", viregs[7]);
 			//printf("%08x\n", xfbbase);
