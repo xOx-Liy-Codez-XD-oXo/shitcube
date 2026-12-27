@@ -3,7 +3,8 @@
 Lily finest gamecube emulator
 - Can run transflag
 - Can run panda
-- Gets into libogc main but the console is broken
+- Can run pageflip if you comment out the stuff that needs the vblank interrupt
+- Because vblank interrupt is broken
 
 ## Building
 ```
