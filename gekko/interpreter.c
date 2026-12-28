@@ -85,6 +85,7 @@ void interpreter_setup_tables(void) {
 	opcode_executetablea[16] = ii_bclr;
 	opcode_executetablea[50] = ii_rfi;
 	opcode_executetablea[150] = ii_isync;
+	opcode_executetablea[193] = ii_crxor;
 	opcode_executetablea[528] = ii_bcctr;
 
 	for(i = 0; i < 1024; i++) opcode_executetableb[i] = ii_invalid;

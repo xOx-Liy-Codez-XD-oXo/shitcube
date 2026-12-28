@@ -93,8 +93,10 @@ int main(int argc, char ** argv) {
 			if((msr >> 12) & 1) { //exception enable bit 
 				srr[0] = nia;
 				srr[1] = msr;
-				memory_write32(0xcc003000, 0x00000100);
-				memory_write32(0xcc003004, 0x00000100);
+				u32 interruptmask = memory_read32(0xcc003004);
+				u32 interruptcause = memory_read32(0xcc003000);
+				interruptcause |= 0x00000100 & interruptmask;
+				memory_write32(0xcc003000, interruptcause);
 				nia = 0x80000500;
 			}
 
@@ -150,8 +152,8 @@ int main(int argc, char ** argv) {
 		#endif
 		opcode_execute(opcode, swopcode);
 		#ifdef INTERPRETER_PRINT
-		putchar('\n');
-		for(int i = 0; i < 32; i++) printf("r%d %x, ", i, gpr[i]);
+		//putchar('\n');
+		//for(int i = 0; i < 32; i++) printf("r%d %x, ", i, gpr[i]);
 		putchar('\n');
 		#endif
 	}

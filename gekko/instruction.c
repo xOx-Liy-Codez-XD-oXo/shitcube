@@ -475,7 +475,6 @@ void ii_cmpli(u32 opcode, u32 swopcode) {
 }
 
 void ii_cntlzw(u32 opcode, u32 swopcode) {
-	
 	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	
 	int n = 0;
@@ -488,6 +487,23 @@ void ii_cntlzw(u32 opcode, u32 swopcode) {
 	ii_cr0thing(((s32 *)gpr)[ra]);
 	#ifdef II_PRINT
 	printf("Cntlzw, rs 0x%x, ra 0x%x", rs, ra);
+	#endif
+
+	cycles += 1;
+}
+
+void ii_crxor(u32 opcode, u32 swopcode) {
+	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F;
+	u8 cra, crb, crd;
+
+	cra = (cr >> ra) & 1;
+	crb = (cr >> rb) & 1;
+	crd = cr & ~(1 << rd); 
+	crd |= (cra ^ crb) << crd;
+	cr = crd;
+
+	#ifdef II_PRINT
+	printf("crxor, rd 0x%x, ra 0x%x, rb 0x%x", rd, ra, rb);
 	#endif
 
 	cycles += 1;

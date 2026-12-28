@@ -28,6 +28,7 @@ void ii_cmpi(u32 opcode, u32 swopcode);
 void ii_cmpl(u32 opcode, u32 swopcode);
 void ii_cmpli(u32 opcode, u32 swopcode);
 void ii_cntlzw(u32 opcode, u32 swopcode);
+void ii_crxor(u32 opcode, u32 swopcode);
 void ii_dcbf(u32 opcode, u32 swopcode);
 void ii_dcbi(u32 opcode, u32 swopcode);
 void ii_divwu(u32 opcode, u32 swopcode);
