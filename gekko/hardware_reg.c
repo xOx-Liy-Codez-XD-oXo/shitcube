@@ -47,6 +47,9 @@ void hardwarereg_write32(u32 addr, u32 data) {
 		case 0x30:
 			((u32 *)((u8 *)piregs + maskaddr))[0] = swaponle_u32(data);
 			break;
+		case 0x80:
+			//wgpipe send to gpu
+			break;
 	}
 	
 	//((u32 *)((u8 *)hardwareregs + maskaddr))[0] = swaponle_u32(data);
@@ -64,6 +67,9 @@ void hardwarereg_write16(u32 addr, u16 data) {
 		case 0x70:
 			printf("%c%c", (data&0xff), (data>>8)&0xff);
 			break;
+		case 0x80:
+			//wgpipe send to gpu
+			break;
 	}
 
 	//((u16 *)((u8 *)hardwareregs + maskaddr))[0] = swaponle_u16(data);
@@ -80,6 +86,9 @@ void hardwarereg_write8(u32 addr, u8 data) {
 			break;
 		case 0x70:
 			printf("%c", data);
+			break;
+		case 0x80:
+			//wgpipe send to gpu
 			break;
 	}
 }

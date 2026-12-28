@@ -17,4 +17,4 @@ graphics/xfb.c \
 -O3 -ffast-math \
 -march=native \
 \
--DLE -DSHITCUBE_SDL -lsdl2 
+-DLE -DSHITCUBE_SDL -lsdl2

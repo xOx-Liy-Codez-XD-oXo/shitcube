@@ -19,13 +19,9 @@
 FILE * inrom;
 
 int main(int argc, char ** argv) {
-	float y1, y2, cb, cr;
-	int ir1, ig1, ib1, ir2, ig2, ib2;
-	int h, w;
 	u64 numblanks = 0;
 	u32 opcode, swopcode;
-	void * xfbbase, * xfbConv;
-	FILE * ramdump;/* , * xfbdump; */
+	FILE * ramdump;
 
 	if(argc != 2) {
 		printf("Usage:\n%s input.dol\nor\n%s input.elf\n", argv[0], argv[0]);
@@ -58,7 +54,7 @@ int main(int argc, char ** argv) {
 	
 	printf("huzzah\n");
 	
-	xfb_generatelut();
+	xfb_init();
 	memory_setupArenas(SYSTEM_GAMECUBE);
 	interpreter_setup();
 	hardwarereg_setup();
@@ -86,12 +82,11 @@ int main(int argc, char ** argv) {
 	int exitrequest = 0;
 	#endif
 
-	//Assume a large xfb area .. boo
-	xfbConv = malloc(720*576*3);
-
 	printf("Time to start cycling .. \n");
 	while(1) {
-		//if(cycles > 486000000) break;
+		#ifndef SHITCUBE_SDL
+			if(cycles > 486000000/30) break;
+		#endif
 		if(cycles > ((486000000/60) * numblanks)) { //Time for blank
 			printf("Blank\n");
 			numblanks++;
@@ -103,39 +98,7 @@ int main(int argc, char ** argv) {
 				nia = 0x80000500;
 			}
 
-			u32 swapaddr = swaponle_u32(viregs[7]);
-			u8 page = (swapaddr & 0x10000000) >> 24;
-			if(page) xfbbase = (u8 *)mem_arenaA + ((swapaddr & 0x0FFFFFE0) << 5); /* page offset bit */
-			else xfbbase = (u8 *)mem_arenaA + (swapaddr & 0x00FFFFE0);
-
-			//printf("%08x\n", viregs[7]);
-			//printf("%08x\n", xfbbase);
-
-			for(h = 0; h < 480; h++)
-			for(w = 0; w < 320; w++) {
-				int faralong = (h*320)+w;
-				int ycbcrfaralong = faralong * 4;
-				int rgbfaralong = faralong * 6;
-		
-				y1 = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[0];
-				cb = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[1];
-				y2 = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[2];
-				cr = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[3];
-		
-				ir1 = xfb_lutlookupr(y1, cr);
-				ig1 = xfb_lutlookupg(y1, cr, cb);
-				ib1 = xfb_lutlookupb(y1, cb);
-				ir2 = xfb_lutlookupr(y2, cr);
-				ig2 = xfb_lutlookupg(y2, cr, cb);
-				ib2 = xfb_lutlookupb(y2, cb);
-
-				((u8 *)xfbConv + rgbfaralong)[0] = ir1;
-				((u8 *)xfbConv + rgbfaralong)[1] = ig1;
-				((u8 *)xfbConv + rgbfaralong)[2] = ib1;
-				((u8 *)xfbConv + rgbfaralong)[3] = ir2;
-				((u8 *)xfbConv + rgbfaralong)[4] = ig2;
-				((u8 *)xfbConv + rgbfaralong)[5] = ib2;
-			}
+			xfb_conv();
 
 			//char framedumpname[100];
 			//snprintf(framedumpname, 100, "%llu.bmp", numblanks);
@@ -197,9 +160,10 @@ int main(int argc, char ** argv) {
 	ramdump = fopen("out.raw", "wb");
 	fwrite(mem_arenaA, 24*1024, 1024, ramdump);
 	fclose(ramdump);
-	/*xfbdump = fopen("xfb.raw", "wb");
-	fwrite((u8 *)mem_arenaA + (viregs[7]), 640*480, 2, xfbdump);
-	fclose(xfbdump);*/
+	#ifndef SHITCUBE_SDL
+		xfb_conv();
+		liybmp_save("xfb.bmp", 640, 480, xfbConv);
+	#endif
 
 	/* hardwarereg_printall(); */
 	free(xfbConv);

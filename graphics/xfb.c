@@ -1,11 +1,22 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "xfb.h"
+#include "../gekko/memory.h"
+#include "../gekko/hardware_reg.h"
+#include "../global/endian.h"
 
 u8 * xfblutr = NULL;
 u8 * xfblutb = NULL;
 u8 * xfblutg = NULL;
 u8 * xfblutgcb = NULL;
+void * xfbConv = NULL;
+
+void xfb_init(void) {
+	xfb_generatelut();
+	
+	//Assume a large xfb area .. boo
+	xfbConv = malloc(720*576*3);
+}
 
 void xfb_generatelut(void) {
 	unsigned int i;
@@ -68,9 +79,53 @@ u8 xfb_lutlookupg(int y, signed int cr, int cb) {
 	return a > 0 ? a : 0;
 }
 
+void xfb_conv(void) {
+	float y1, y2, cb, cr;
+	int ir1, ig1, ib1, ir2, ig2, ib2;
+	int h, w;
+	void * xfbbase;
+	u32 swapaddr = swaponle_u32(viregs[7]);
+	u8 page = (swapaddr & 0x10000000) >> 24;
+	if(page) xfbbase = (u8 *)mem_arenaA + ((swapaddr & 0x0FFFFFE0) << 5); /* page offset bit */
+	else xfbbase = (u8 *)mem_arenaA + (swapaddr & 0x00FFFFE0);
+
+	//Assume 640x480 for now
+	for(h = 0; h < 480; h++)
+	for(w = 0; w < 320; w++) {
+		int faralong = (h*320)+w;
+		int ycbcrfaralong = faralong * 4;
+		int rgbfaralong = faralong * 6;
+		
+		y1 = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[0];
+		cb = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[1];
+		y2 = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[2];
+		cr = ((u8 *)((u8 *)xfbbase + ycbcrfaralong))[3];
+		
+		ir1 = xfb_lutlookupr(y1, cr);
+		ig1 = xfb_lutlookupg(y1, cr, cb);
+		ib1 = xfb_lutlookupb(y1, cb);
+		ir2 = xfb_lutlookupr(y2, cr);
+		ig2 = xfb_lutlookupg(y2, cr, cb);
+		ib2 = xfb_lutlookupb(y2, cb);
+
+		((u8 *)xfbConv + rgbfaralong)[0] = ir1;
+		((u8 *)xfbConv + rgbfaralong)[1] = ig1;
+		((u8 *)xfbConv + rgbfaralong)[2] = ib1;
+		((u8 *)xfbConv + rgbfaralong)[3] = ir2;
+		((u8 *)xfbConv + rgbfaralong)[4] = ig2;
+		((u8 *)xfbConv + rgbfaralong)[5] = ib2;
+	}
+}
+
 void xfb_freelut(void) {
-	if(xfblutr) free(xfblutr);
-	if(xfblutb) free(xfblutb);
-	if(xfblutg) free(xfblutg);
-	if(xfblutgcb) free(xfblutgcb);
+	if(xfblutr) {free(xfblutr);xfblutr = NULL;}
+	if(xfblutb) {free(xfblutb);xfblutb = NULL;}
+	if(xfblutg) {free(xfblutg);xfblutg = NULL;}
+	if(xfblutgcb) {free(xfblutgcb);xfblutgcb = NULL;}
+}
+
+void xfb_deinit(void) {
+	xfb_freelut();
+	free(xfbConv);
+	xfbConv = NULL;
 }
