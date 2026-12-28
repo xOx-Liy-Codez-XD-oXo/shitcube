@@ -166,11 +166,11 @@ int main(int argc, char ** argv) {
 	#endif
 
 	/* hardwarereg_printall(); */
-	free(xfbConv);
 
 	memory_freeArenas();
 	interpreter_free();
 	hardwarereg_free();
+	xfb_deinit();
 
 	#ifdef SHITCUBE_SDL
 	SDL_DestroyWindow(window);
