@@ -132,7 +132,7 @@ void interpreter_setup_tables(void) {
 	opcode_executetableb[792] = ii_sraw;
 	opcode_executetableb[824] = ii_srawi;
 	opcode_executetableb[854] = ii_eieio;
-	opcode_executetableb[922] = ii_extsb;
+	opcode_executetableb[922] = ii_extsh;
 	opcode_executetableb[954] = ii_extsb;
 	opcode_executetableb[982] = ii_icbi;
 
