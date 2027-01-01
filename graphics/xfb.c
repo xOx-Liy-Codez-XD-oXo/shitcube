@@ -80,7 +80,7 @@ u8 xfb_lutlookupg(int y, signed int cr, int cb) {
 }
 
 void xfb_conv(void) {
-	float y1, y2, cb, cr;
+	int y1, y2, cb, cr;
 	int ir1, ig1, ib1, ir2, ig2, ib2;
 	int h, w;
 	void * xfbbase;

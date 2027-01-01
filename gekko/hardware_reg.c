@@ -59,10 +59,10 @@ void hardwarereg_write16(u32 addr, u16 data) {
 	u32 maskaddr = addr & 0x0FFF;
 	switch((addr >> 8) & 0xFF) {
 		case 0x20:
-			((u16 *)((u8 *)viregs + maskaddr))[0] = data;
+			((u16 *)((u8 *)viregs + maskaddr))[0] = swaponle_u16(data);
 			break;
 		case 0x30:
-			((u16 *)((u8 *)piregs + maskaddr))[0] = data;
+			((u16 *)((u8 *)piregs + maskaddr))[0] = swaponle_u16(data);
 			break;
 		case 0x70:
 			printf("%c%c", (data&0xff), (data>>8)&0xff);
@@ -145,8 +145,10 @@ u16 hardwarereg_read16(u32 addr) {
 u32 hardwarereg_read32(u32 addr) {
 	u32 maskaddr = addr & 0x0FFF;
 	switch((addr >> 8) & 0xFF) {
+		case 0x20: //vi
+			return swaponle_u32(*(u32 *)((u8 *)viregs + maskaddr));
 		case 0x30: //pi
-			printf("HELO\n");
+			//printf("HELO\n");
 			return swaponle_u32(*(u32 *)((u8 *)piregs + maskaddr));
 		case 0x50: //dsp
 			return 0x80000000;
