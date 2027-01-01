@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "gekko/dol.h"
 #include "gekko/elf.h"
 #include "gekko/hardware_reg.h"
@@ -82,25 +83,55 @@ int main(int argc, char ** argv) {
 	int exitrequest = 0;
 	#endif
 
+	struct timespec lastblank, thisblank, postconv, startcycle;
+	clock_gettime(CLOCK_MONOTONIC, &startcycle);
+	thisblank = startcycle;
+
 	printf("Time to start cycling .. \n");
 	while(1) {
 		#ifndef SHITCUBE_SDL
 			if(cycles > 486000000/30) break;
 		#endif
-		if(cycles > ((486000000/60) * numblanks)) { //Time for blank
-			printf("Blank\n");
+
+		//Blanking interval in cycles
+		//Gc ntsc  (1001/60000) * 486000000 = 8108100
+		//Gc pal   (1/50)       * 486000000 = 9720000
+		//Wii ntsc (1001/60000) * 729000000 = 12162150
+		//Wii pal  (1/50)       * 729000000 = 14580000
+		if(cycles > (8108100 * numblanks)) { //Time for blank
+			printf("Blank ..");
 			numblanks++;
 			if((msr >> 12) & 1) { //exception enable bit 
-				srr[0] = nia;
-				srr[1] = msr;
 				u32 interruptmask = memory_read32(0xcc003004);
 				u32 interruptcause = memory_read32(0xcc003000);
 				interruptcause |= 0x00000100 & interruptmask;
 				memory_write32(0xcc003000, interruptcause);
-				nia = 0x80000500;
+				if(interruptcause & 0x00000100) {
+					srr[0] = nia;
+					srr[1] = msr;
+					nia = 0x80000500;
+				}
 			}
 
+			lastblank = thisblank;
+			clock_gettime(CLOCK_MONOTONIC, &thisblank);
+
 			xfb_conv();
+
+			clock_gettime(CLOCK_MONOTONIC, &postconv);
+
+			//double elapsedsec = (thisblank.tv_sec - startcycle.tv_sec) +
+			//                   ((thisblank.tv_nsec - startcycle.tv_nsec) * 0.000000001);
+
+			double blanktimems = (thisblank.tv_sec - lastblank.tv_sec) +
+			                    ((thisblank.tv_nsec - lastblank.tv_nsec) * 0.000000001);
+			blanktimems *= 1000;
+			double convtimems = (postconv.tv_sec - thisblank.tv_sec) +
+			                   ((postconv.tv_nsec - thisblank.tv_nsec) * 0.000000001);
+			convtimems *= 1000;
+			char titlebuf[100];
+			snprintf(titlebuf, 100, "SHIT CUBE - %03.1f%% %07.3f ms %03.3fms", 100.0f*(16.68333333f/blanktimems), blanktimems, convtimems);
+			SDL_SetWindowTitle(window, titlebuf);
 
 			//char framedumpname[100];
 			//snprintf(framedumpname, 100, "%llu.bmp", numblanks);
