@@ -1462,6 +1462,26 @@ void ii_subfc(u32 opcode, u32 swopcode) {
 	cycles += 1;
 }
 
+void ii_subfe(u32 opcode, u32 swopcode) {
+	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
+	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
+	
+	u32 a = gpr[ra], b = gpr[rb];
+	u64 sum = (u32)~a + b + ii_carry();
+	gpr[rd] = (u32)sum;
+
+	if(oe) ii_xersetoverflow(((a ^ b) & (b ^ (u32)sum)) >> 31);
+	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
+
+	ii_xersetcarry(sum >> 32);
+
+	#ifdef II_PRINT
+	printf("Subfe, r%d %08x, r%d %08x, r%d %08x", rd, ((s32 *)gpr)[rd], ra, ((s32 *)gpr)[ra], rb, ((s32 *)gpr)[rb]);
+	#endif
+
+	cycles += 1;
+}
+
 void ii_subfic(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	s16 simm = swopcode & 0xFFFF;

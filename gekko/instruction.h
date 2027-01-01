@@ -86,6 +86,7 @@ void ii_stwu(u32 opcode, u32 swopcode);
 void ii_stwx(u32 opcode, u32 swopcode);
 void ii_subf(u32 opcode, u32 swopcode);
 void ii_subfc(u32 opcode, u32 swopcode);
+void ii_subfe(u32 opcode, u32 swopcode);
 void ii_subfic(u32 opcode, u32 swopcode);
 void ii_xor(u32 opcode, u32 swopcode);
 void ii_xori(u32 opcode, u32 swopcode);

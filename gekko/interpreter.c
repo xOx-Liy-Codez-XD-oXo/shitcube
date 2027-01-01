@@ -107,7 +107,7 @@ void interpreter_setup_tables(void) {
 	opcode_executetableb[87] = ii_lbzx;
 	opcode_executetableb[104] = ii_neg;
 	opcode_executetableb[124] = ii_nor;
-	opcode_executetableb[136] = ii_fnabs;
+	opcode_executetableb[136] = ii_subfe;
 	opcode_executetableb[138] = ii_adde;
 	opcode_executetableb[144] = ii_mtcrf;
 	opcode_executetableb[146] = ii_mtmsr;

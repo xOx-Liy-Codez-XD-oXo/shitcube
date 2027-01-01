@@ -88,6 +88,8 @@ int main(int argc, char ** argv) {
 	gettimeofday(&startcycle, NULL);
 	thisblank = startcycle;
 
+	int statsupdate = 0;
+
 	printf("Time to start cycling .. \n");
 	while(1) {
 		#ifndef SHITCUBE_SDL
@@ -143,9 +145,13 @@ int main(int argc, char ** argv) {
 
 			#ifdef SHITCUBE_SDL
 			char titlebuf[100];
-			snprintf(titlebuf, 100, "SHIT CUBE - %03.1f%% %07.3f ms %03.3fms", 100.0f*(16.68333333f/blanktimems), blanktimems, convtimems);
-			SDL_SetWindowTitle(window, titlebuf);
-	
+			if(statsupdate == 50) {
+				snprintf(titlebuf, 100, "SHIT CUBE - %03.1f%% %07.3f ms %03.3fms", 100.0f*(16.68333333f/blanktimems), blanktimems, convtimems);
+				SDL_SetWindowTitle(window, titlebuf);
+				statsupdate = 0;
+			}
+			statsupdate++;
+		
 			while(SDL_PollEvent(&event) != 0) {
 				if(event.type == SDL_QUIT) exitrequest = 1;
 				if(event.type == SDL_WINDOWEVENT) if(event.window.event == SDL_WINDOWEVENT_CLOSE) exitrequest = 1;
