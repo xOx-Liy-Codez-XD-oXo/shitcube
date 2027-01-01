@@ -86,7 +86,7 @@ void xfb_conv(void) {
 	void * xfbbase;
 	u32 swapaddr = swaponle_u32(viregs[7]);
 	u8 page = (swapaddr & 0x10000000) >> 24;
-	if(page) xfbbase = (u8 *)mem_arenaA + ((swapaddr & 0x0FFFFFE0) << 5); /* page offset bit */
+	if(page) xfbbase = (u8 *)mem_arenaA + ((swapaddr & 0x00FFFFE0) << 5); /* page offset bit */
 	else xfbbase = (u8 *)mem_arenaA + (swapaddr & 0x00FFFFE0);
 
 	//Assume 640x480 for now

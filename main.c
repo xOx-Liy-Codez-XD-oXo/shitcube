@@ -129,15 +129,16 @@ int main(int argc, char ** argv) {
 			double convtimems = (postconv.tv_sec - thisblank.tv_sec) +
 			                   ((postconv.tv_nsec - thisblank.tv_nsec) * 0.000000001);
 			convtimems *= 1000;
-			char titlebuf[100];
-			snprintf(titlebuf, 100, "SHIT CUBE - %03.1f%% %07.3f ms %03.3fms", 100.0f*(16.68333333f/blanktimems), blanktimems, convtimems);
-			SDL_SetWindowTitle(window, titlebuf);
 
 			//char framedumpname[100];
 			//snprintf(framedumpname, 100, "%llu.bmp", numblanks);
 			//liybmp_save(framedumpname, 640, 480, xfbConv);
 
 			#ifdef SHITCUBE_SDL
+			char titlebuf[100];
+			snprintf(titlebuf, 100, "SHIT CUBE - %03.1f%% %07.3f ms %03.3fms", 100.0f*(16.68333333f/blanktimems), blanktimems, convtimems);
+			SDL_SetWindowTitle(window, titlebuf);
+	
 			while(SDL_PollEvent(&event) != 0) {
 				if(event.type == SDL_QUIT) exitrequest = 1;
 				if(event.type == SDL_WINDOWEVENT) if(event.window.event == SDL_WINDOWEVENT_CLOSE) exitrequest = 1;
