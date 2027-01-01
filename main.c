@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/time.h>
 #include <time.h>
 #include "gekko/dol.h"
 #include "gekko/elf.h"
@@ -83,8 +84,8 @@ int main(int argc, char ** argv) {
 	int exitrequest = 0;
 	#endif
 
-	struct timespec lastblank, thisblank, postconv, startcycle;
-	clock_gettime(CLOCK_MONOTONIC, &startcycle);
+	struct timeval lastblank, thisblank, postconv, startcycle;
+	gettimeofday(&startcycle, NULL);
 	thisblank = startcycle;
 
 	printf("Time to start cycling .. \n");
@@ -120,20 +121,20 @@ int main(int argc, char ** argv) {
 			}
 
 			lastblank = thisblank;
-			clock_gettime(CLOCK_MONOTONIC, &thisblank);
+			gettimeofday(&thisblank, NULL);
 
 			xfb_conv();
 
-			clock_gettime(CLOCK_MONOTONIC, &postconv);
+			gettimeofday(&postconv, NULL);
 
 			//double elapsedsec = (thisblank.tv_sec - startcycle.tv_sec) +
-			//                   ((thisblank.tv_nsec - startcycle.tv_nsec) * 0.000000001);
+			//                   ((thisblank.tv_usec - startcycle.tv_usec) * 0.000001);
 
 			double blanktimems = (thisblank.tv_sec - lastblank.tv_sec) +
-			                    ((thisblank.tv_nsec - lastblank.tv_nsec) * 0.000000001);
+			                    ((thisblank.tv_usec - lastblank.tv_usec) * 0.000001);
 			blanktimems *= 1000;
 			double convtimems = (postconv.tv_sec - thisblank.tv_sec) +
-			                   ((postconv.tv_nsec - thisblank.tv_nsec) * 0.000000001);
+			                   ((postconv.tv_usec - thisblank.tv_usec) * 0.000001);
 			convtimems *= 1000;
 
 			//char framedumpname[100];
@@ -188,6 +189,7 @@ int main(int argc, char ** argv) {
 		#ifdef INTERPRETER_PRINT
 		printf("%08x, %08x ", pc, swopcode);
 		#endif
+		if(swopcode == 0x48000000) cycles += (8108100 * numblanks) - cycles;
 		opcode_execute(opcode, swopcode);
 		#ifdef INTERPRETER_PRINT
 		//putchar('\n');
