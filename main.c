@@ -101,11 +101,17 @@ int main(int argc, char ** argv) {
 		if(cycles > (8108100 * numblanks)) { //Time for blank
 			printf("Blank ..");
 			numblanks++;
-			if((msr >> 12) & 1) { //exception enable bit 
+			if((msr >> 15) & 1) { //exception enable bit 
 				u32 interruptmask = memory_read32(0xcc003004);
 				u32 interruptcause = memory_read32(0xcc003000);
 				interruptcause |= 0x00000100 & interruptmask;
 				memory_write32(0xcc003000, interruptcause);
+
+				memory_write32(0xcc002030, 0x110701AE);
+				memory_write32(0xcc002034, 0x00010001);
+				memory_write32(0xcc002038, 0x00010001);
+				memory_write32(0xcc002040, 0x00010001);
+
 				if(interruptcause & 0x00000100) {
 					srr[0] = nia;
 					srr[1] = msr;

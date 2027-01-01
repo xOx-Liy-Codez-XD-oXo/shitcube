@@ -12,6 +12,10 @@
 #define II_PRINT
 #endif
 
+#define XER_SO 0x80000000ul
+#define XER_OV 0x40000000ul
+#define XER_CA 0x20000000ul
+
 void ii_invalid(u32 opcode, u32 swopcode) {
 	printf("Invalid %08x\n", pc);
 	exit(10000000);
@@ -38,23 +42,29 @@ void ii_cr0thing(s32 value) {
 	#endif
 }
 
-void ii_xersetoverflow(void) {
-	xer |= 0x40000000; /* OV */
-	xer |= 0x80000000; /* SO */
+void ii_xersetoverflow(int ov) {
+	if(ov) xer |= XER_OV | XER_SO;
+	else xer &= ~XER_OV;
 }
 
-void ii_checkoverflow(u32 a, u32 b, u32 c) {
-	int d = (((a ^ c) & (b ^ c)) >> 31) != 0;
-	if(d) ii_xersetoverflow();
+void ii_xersetcarry(int ca) {
+	if(ca) xer |= XER_CA;
+	else xer &= ~XER_CA;
+}
+
+u32 ii_carry(void) {
+	return (xer >> 29) & 1;
 }
 
 void ii_add(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	
-	((u32 *)gpr)[rd] = ((u32 *)gpr)[ra] + ((u32 *)gpr)[rb];
+	u32 a = gpr[ra], b = gpr[rb];
+	u32 sum = a + b;
+	((u32 *)gpr)[rd] = sum;
 
-	if(oe) ii_checkoverflow(gpr[ra], gpr[rb], gpr[rd]);
+	if(oe) ii_xersetoverflow((~(a ^ b) & (a ^ (u32)sum)) >> 31);
 	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
 
 	#ifdef II_PRINT
@@ -68,12 +78,13 @@ void ii_addc(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	
-	((s32 *)gpr)[rd] = ((s32 *)gpr)[ra] + ((s32 *)gpr)[rb];
+	u32 a = gpr[ra], b = gpr[rb];
+	u64 sum = (u64)a + b;
+	((s32 *)gpr)[rd] = sum;
 
-	if(oe) {
-		ii_checkoverflow(gpr[ra], gpr[rb], gpr[rd]);
-		printf("Addc: Carry bookkeeping not implemented\n"); exit(-500);
-	}
+	ii_xersetcarry(sum >> 32);
+
+	if(oe) ii_xersetoverflow((~(a ^ b) & (a ^ (u32)sum)) >> 31);
 	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
 
 	#ifdef II_PRINT
@@ -84,20 +95,20 @@ void ii_addc(u32 opcode, u32 swopcode) {
 }
 
 void ii_adde(u32 opcode, u32 swopcode) {
-	
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
-	
-	((s32 *)gpr)[rd] = ((s32 *)gpr)[ra] + ((s32 *)gpr)[rb];
 
-	if(oe) {
-		ii_checkoverflow(gpr[ra], gpr[rb], gpr[rd]);
-		printf("Adde: Carry bookkeeping not implemented\n"); exit(-500);
-	}
+	u32 a = gpr[ra], b = gpr[rb];
+	u64 sum = (u64) a + b + ii_carry();
+	gpr[rd] = (u32)sum;
+
+	if(oe) ii_xersetoverflow((~(a ^ b) & (a ^ (u32)sum)) >> 31);
 	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
 
+	ii_xersetcarry(sum >> 32);
+
 	#ifdef II_PRINT
-	printf("Adde, r%d now %08x. Not doing xer stuff..", rd, ((s32 *)gpr)[rd]);
+	printf("Adde, r%d now %08x.", rd, ((s32 *)gpr)[rd]);
 	#endif
 
 	cycles += 1;
@@ -120,27 +131,32 @@ void ii_addi(u32 opcode, u32 swopcode) {
 }
 
 void ii_addic(u32 opcode, u32 swopcode) {
-	
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	s16 simm = (swopcode & 0xFFFF);
-	
-	((u32 *)gpr)[rd] = ((u32 *)gpr)[ra] + (u32)simm;
+
+	u32 a = gpr[ra];
+	u64 sum = (u64)a + (u32)(s32)simm;
+	gpr[rd] = (u32)sum;
+
+	ii_xersetcarry(sum >> 32);
 
 	#ifdef II_PRINT
-	printf("Addic, rd 0x%x, ra 0x%x, simm 0x%x. r%d now %08x. Can't carry yet ..", rd, ra, simm, rd, ((u32 *)gpr)[rd]);
+	printf("Addic, rd 0x%x, ra 0x%x, simm 0x%x. r%d now %08x", rd, ra, simm, rd, ((u32 *)gpr)[rd]);
 	#endif
 
 	cycles += 1;
 }
 
 void ii_addicr(u32 opcode, u32 swopcode) {
-	
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	s16 simm = (swopcode & 0xFFFF);
 	
-	((u32 *)gpr)[rd] = ((u32 *)gpr)[ra] + (u32)simm;
+	u32 a = gpr[ra];
+	u64 sum = (u64)a + (u32)(s32)simm;
+	gpr[rd] = (u32)sum;
 
-	ii_cr0thing(((s32 *)gpr)[rd]);
+	ii_xersetcarry(sum >> 32);
+	ii_cr0thing((s32)gpr[rd]);
 
 	#ifdef II_PRINT
 	printf("Addic., rd 0x%x, ra 0x%x, simm 0x%x. r%d now %08x. Can't carry yet ..", rd, ra, simm, rd, ((u32 *)gpr)[rd]);
@@ -150,7 +166,6 @@ void ii_addicr(u32 opcode, u32 swopcode) {
 }
 
 void ii_addis(u32 opcode, u32 swopcode) {
-	
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	s16 simm = swopcode & 0xFFFF;
 	if(ra == 0) {
@@ -166,26 +181,40 @@ void ii_addis(u32 opcode, u32 swopcode) {
 }
 
 void ii_addme(u32 opcode, u32 swopcode) {
+	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, 
+	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	
-	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
-	
-	((u32 *)gpr)[rd] = ((u32 *)gpr)[ra] - 1;
+	u32 a = gpr[ra];
+	u64 sum = (u64) a + ii_carry() + 0xFFFFFFFF;
+	gpr[rd] = (u32)sum;
+
+	if(oe) ii_xersetoverflow((~(a ^ 0xFFFFFFFF) & (a ^ (u32)sum)) >> 31);
+	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
+
+	ii_xersetcarry(sum >> 32);
 
 	#ifdef II_PRINT
-	printf("Addme, rd 0x%x, ra 0x%x, r%d now %08x. Can't carry yet ..", rd, ra, rd, ((u32 *)gpr)[rd]);
+	printf("Addme, rd 0x%x, ra 0x%x, r%d now %08x", rd, ra, rd, ((u32 *)gpr)[rd]);
 	#endif
 
 	cycles += 1;
 }
 
 void ii_addze(u32 opcode, u32 swopcode) {
+	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, 
+	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
+
+	u32 a = gpr[ra];
+	u64 sum = (u64) a + ii_carry();
+	gpr[rd] = (u32)sum;
+
+	if(oe) ii_xersetoverflow((~(a ^ 0) & (a ^ (u32)sum)) >> 31);
+	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
 	
-	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
-	
-	((u32 *)gpr)[rd] = ((u32 *)gpr)[ra];
+	ii_xersetcarry(sum >> 32);
 
 	#ifdef II_PRINT
-	printf("Addze, rd 0x%x, ra 0x%x, r%d now %08x. Can't carry yet ..", rd, ra, rd, ((u32 *)gpr)[rd]);
+	printf("Addze, rd 0x%x, ra 0x%x, r%d now %08x.", rd, ra, rd, ((u32 *)gpr)[rd]);
 	#endif
 
 	cycles += 1;
@@ -197,7 +226,7 @@ void ii_and(u32 opcode, u32 swopcode) {
 
 	((u32*)gpr)[ra] = ((u32*)gpr)[rs] & ((u32*)gpr)[rb];
 
-	if(rc) ii_cr0thing(((s32 *)gpr)[rs]);
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("And, ");
@@ -212,7 +241,7 @@ void ii_andc(u32 opcode, u32 swopcode) {
 
 	((u32*)gpr)[ra] = ((u32*)gpr)[rs] & (~gpr[rb]);
 
-	if(rc) ii_cr0thing(((s32 *)gpr)[rs]);
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("Andc, ");
@@ -475,7 +504,7 @@ void ii_cmpli(u32 opcode, u32 swopcode) {
 }
 
 void ii_cntlzw(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rc = swopcode & 1;
 	
 	int n = 0;
 	while(n < 32) {
@@ -484,7 +513,7 @@ void ii_cntlzw(u32 opcode, u32 swopcode) {
 	}
 	gpr[ra] = n;
 
-	ii_cr0thing(((s32 *)gpr)[ra]);
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 	#ifdef II_PRINT
 	printf("Cntlzw, rs 0x%x, ra 0x%x", rs, ra);
 	#endif
@@ -494,13 +523,11 @@ void ii_cntlzw(u32 opcode, u32 swopcode) {
 
 void ii_crxor(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F;
-	u8 cra, crb, crd;
+	u32 a = (cr >> (31 - ra)) & 1;
+	u32 b = (cr >> (31 - rb)) & 1;
+	u32 m = 1u << (31 - rd);
 
-	cra = (cr >> ra) & 1;
-	crb = (cr >> rb) & 1;
-	crd = cr & ~(1 << rd); 
-	crd |= (cra ^ crb) << crd;
-	cr = crd;
+	cr = (cr & ~m) | ((a ^ b) ? m : 0);
 
 	#ifdef II_PRINT
 	printf("crxor, rd 0x%x, ra 0x%x, rb 0x%x", rd, ra, rb);
@@ -531,10 +558,10 @@ void ii_divwu(u32 opcode, u32 swopcode) {
 	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 
-	((u32*)gpr)[rd] = ((u32*)gpr)[ra] / ((u32*)gpr)[rb];
-
-	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
-	if(oe && (gpr[rb] == 0)) ii_xersetoverflow();
+	u32 a = gpr[ra], b = gpr[rb];
+	gpr[rd] = b ? a / b : 0;
+	if(oe) ii_xersetoverflow(b == 0);
+	if(rc) ii_cr0thing((s32)gpr[rd]);
 
 	#ifdef II_PRINT
 	printf("Divwu, ");
@@ -553,10 +580,12 @@ void ii_eieio(u32 opcode, u32 swopcode) {
 }
 
 void ii_extsb(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rc = swopcode & 1;
 	
 	s8 tiny_liy = ((s32 *)gpr)[rs] & 0xFF;
 	((s32 *)gpr)[ra] = tiny_liy;
+	
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("Extsb, rd 0x%x, ra 0x%x, r%d now %08x.", rs, ra, rs, gpr[rs]);
@@ -566,10 +595,12 @@ void ii_extsb(u32 opcode, u32 swopcode) {
 }
 
 void ii_extsh(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rc = swopcode & 1;
 	
 	s16 BIG_liy = ((s32 *)gpr)[rs] & 0xFFFF;
 	((s32 *)gpr)[ra] = BIG_liy;
+
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("Extsh, rd 0x%x, ra 0x%x, r%d now %08x.", rs, ra, rs, gpr[rs]);
@@ -945,19 +976,14 @@ void ii_mulli(u32 opcode, u32 swopcode) {
 }
 
 void ii_mullw(u32 opcode, u32 swopcode) {
-	s64 prod;
-	u32 prodb;
+	s64 p;
 	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
-	prod = ((s32*)gpr)[ra] * ((s32*)gpr)[rb];
-	prodb = (u32)prod & 0xFFFFFFFF;
 
-	((s32*)gpr)[rd] = prodb;
-
-	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
-	if(oe) {
-		printf("Mullw: Overflow bookkeeping not implemented\n"); exit(-500);
-	}
+	p = (s64)(s32)gpr[ra] * (s32)gpr[rb];
+	gpr[rd] = (u32)p;
+	if(oe) ii_xersetoverflow(p != (s64)(s32)p);
+	if(rc) ii_cr0thing((s32)gpr[rd]);
 
 	#ifdef II_PRINT
 	printf("Mullw, ");
@@ -967,11 +993,10 @@ void ii_mullw(u32 opcode, u32 swopcode) {
 }
 
 void ii_mulhw(u32 opcode, u32 swopcode) {
-	
 	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	s64 prod;
-	prod = ((s32*)gpr)[ra] * ((s32*)gpr)[rb];
+	prod = ((s64)((s32*)gpr)[ra]) * ((s64)((s32*)gpr)[rb]);
 
 	((s32*)gpr)[rd] = prod >> 32;
 
@@ -988,11 +1013,10 @@ void ii_mulhw(u32 opcode, u32 swopcode) {
 }
 
 void ii_mulhwu(u32 opcode, u32 swopcode) {
-	
 	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	u64 prod;
-	prod = ((u32*)gpr)[ra] * ((u32*)gpr)[rb];
+	prod = (u64)gpr[ra] * (u64)gpr[rb];
 
 	((u32*)gpr)[rd] = prod >> 32;
 
@@ -1009,7 +1033,6 @@ void ii_mulhwu(u32 opcode, u32 swopcode) {
 }
 
 void ii_neg(u32 opcode, u32 swopcode) {
-	
 	u8 ra = (swopcode >> 16) & 0x1F, oe = (swopcode >> 10) & 1,
 	rd = (swopcode >> 21) & 0x1F, rc = swopcode & 1; 
 
@@ -1018,8 +1041,8 @@ void ii_neg(u32 opcode, u32 swopcode) {
 	printf("Neg, ");
 	#endif
 	
-	if(oe && (gpr[ra] == 0x80000000)) ii_xersetoverflow();
-	if(rc) ii_cr0thing(gpr[ra]);
+	if(oe) ii_xersetoverflow(gpr[ra] == 0x80000000);
+	if(rc) ii_cr0thing(gpr[rd]);
 
 	cycles += 1;
 }
@@ -1156,9 +1179,9 @@ void ii_rlwinm(u32 opcode, u32 swopcode) {
 }
 
 void ii_sc(u32 opcode, u32 swopcode) {
-	srr[0] = nia;
-	srr[1] = 0;
-	srr[1] = msr;
+	//u32 oldmsr = msr;
+	//srr[0] = nia;
+	//srr[1] = msr;
 	/*idgaf*/
 
 	#ifdef II_PRINT
@@ -1170,12 +1193,13 @@ void ii_sc(u32 opcode, u32 swopcode) {
 
 
 void ii_slw(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
+	rc = swopcode & 1;
 
 	if(gpr[rb] & 32) gpr[ra] = 0;
 	else gpr[ra] = (gpr[rs] << (gpr[rb] & 31));
 
-	ii_cr0thing(((s32 *)gpr)[ra]);
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("Slw, rs 0x%x, ra 0x%x, rb 0x%x ", rs, ra, rb);
@@ -1185,12 +1209,13 @@ void ii_slw(u32 opcode, u32 swopcode) {
 }
 
 void ii_srw(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
+	rc = swopcode & 1;
 
 	if(gpr[rb] & 32) gpr[ra] = 0;
 	else gpr[ra] = (gpr[rs] >> (gpr[rb] & 31));
 
-	ii_cr0thing(((s32 *)gpr)[ra]);
+	if(rc) ii_cr0thing(((s32 *)gpr)[ra]);
 
 	#ifdef II_PRINT
 	printf("Srw, rs 0x%x, ra 0x%x, rb 0x%x ", rs, ra, rb);
@@ -1200,12 +1225,19 @@ void ii_srw(u32 opcode, u32 swopcode) {
 }
 
 void ii_sraw(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
+	rc = swopcode & 1;
 
-	if(((s32 *)gpr)[rb] & 32) ((s32 *)gpr)[ra] = 0;
-	else ((s32 *)gpr)[ra] = (((s32 *)gpr)[rs] >> (((s32 *)gpr)[rb] & 31));
-
-	ii_cr0thing(((s32 *)gpr)[ra]);
+	s32 v = (s32)gpr[rs]; 
+	u32 n = gpr[rb] & 0x3F; 
+	int ca;
+	if(n & 32) {
+		gpr[ra] = (u32)(v >> 31); ca = v < 0;
+	} else {
+		gpr[ra] = (u32)(v >> n);  ca = v < 0 && (v & ((1u << n) - 1));
+	}
+	ii_xersetcarry(ca);
+	if(rc) ii_cr0thing((s32)gpr[ra]);
 
 	#ifdef II_PRINT
 	printf("Sraw, rs 0x%x, ra 0x%x, rb 0x%x", rs, ra, rb);
@@ -1215,11 +1247,19 @@ void ii_sraw(u32 opcode, u32 swopcode) {
 }
 
 void ii_srawi(u32 opcode, u32 swopcode) {
-	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, sh = (swopcode >> 11) & 0x1F;
+	u8 rs = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, sh = (swopcode >> 11) & 0x1F,
+	rc = swopcode & 1;
 
-	((s32 *)gpr)[ra] = ((s32 *)gpr)[rs] >> sh;
-
-	ii_cr0thing(((s32 *)gpr)[ra]);
+	s32 v = (s32)gpr[rs]; 
+	u32 n = sh; 
+	int ca;
+	if(n & 32) {
+		gpr[ra] = (u32)(v >> 31); ca = v < 0;
+	} else {
+		gpr[ra] = (u32)(v >> n);  ca = v < 0 && (v & ((1u << n) - 1));
+	}
+	ii_xersetcarry(ca);
+	if(rc) ii_cr0thing((s32)gpr[ra]);
 
 	#ifdef II_PRINT
 	printf("Srawi, rs 0x%x, ra 0x%x", rs, ra);
@@ -1390,12 +1430,10 @@ void ii_subf(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	
-	gpr[rd] = (~gpr[ra]) + gpr[rb] + 1;
-
-	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
-	if(oe) {
-		printf("Subf: Overflow bookkeeping not implemented\n"); exit(-500);
-	}
+	u32 a = gpr[ra], b = gpr[rb], r = b - a;
+	gpr[rd] = r;
+	if(oe) ii_xersetoverflow(((a ^ b) & (b ^ r)) >> 31);
+	if(rc) ii_cr0thing((s32)r);
 
 	#ifdef II_PRINT
 	printf("Subf, r%d %08x, r%d %08x, r%d %08x", rd, ((s32 *)gpr)[rd], ra, ((s32 *)gpr)[ra], rb, ((s32 *)gpr)[rb]);
@@ -1408,15 +1446,17 @@ void ii_subfc(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1f,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
 	
-	gpr[rd] = (~gpr[ra]) + gpr[rb] + 1;
+	u32 a = gpr[ra], b = gpr[rb];
+	u64 sum = (u64)~a + b + 1;
+	gpr[rd] = (u32)sum;
 
+	if(oe) ii_xersetoverflow(((a ^ b) & (b ^ (u32)sum)) >> 31);
 	if(rc) ii_cr0thing(((s32 *)gpr)[rd]);
-	if(oe) {
-		printf("Subfc: Overflow bookkeeping not implemented\n"); exit(-500);
-	}
+
+	ii_xersetcarry(sum >> 32);
 
 	#ifdef II_PRINT
-	printf("Subfc, r%d %08x, r%d %08x, r%d %08x. We don't carry yet", rd, ((s32 *)gpr)[rd], ra, ((s32 *)gpr)[ra], rb, ((s32 *)gpr)[rb]);
+	printf("Subfc, r%d %08x, r%d %08x, r%d %08x", rd, ((s32 *)gpr)[rd], ra, ((s32 *)gpr)[ra], rb, ((s32 *)gpr)[rb]);
 	#endif
 
 	cycles += 1;
@@ -1426,7 +1466,9 @@ void ii_subfic(u32 opcode, u32 swopcode) {
 	u8 rd = (swopcode >> 21) & 0x1F, ra = (swopcode >> 16) & 0x1F;
 	s16 simm = swopcode & 0xFFFF;
 	
-	gpr[rd] = (~gpr[ra]) + simm + 1;
+	u64 sum = (u64)(u32)~gpr[ra] + (u32)(s32)simm + 1;
+	gpr[rd] = (u32)sum;
+	ii_xersetcarry(sum >> 32);
 
 	#ifdef II_PRINT
 	printf("Subfic, r%d %08x, r%d %08x. We don't carry yet", rd, ((s32 *)gpr)[rd], ra, ((s32 *)gpr)[ra]);
