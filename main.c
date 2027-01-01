@@ -99,7 +99,7 @@ int main(int argc, char ** argv) {
 		//Wii ntsc (1001/60000) * 729000000 = 12162150
 		//Wii pal  (1/50)       * 729000000 = 14580000
 		if(cycles > (8108100 * numblanks)) { //Time for blank
-			printf("Blank ..");
+			printf("Blank\n");
 			numblanks++;
 			if((msr >> 15) & 1) { //exception enable bit 
 				u32 interruptmask = memory_read32(0xcc003004);
