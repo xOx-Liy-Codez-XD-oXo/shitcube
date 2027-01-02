@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <sys/time.h>
 #include <time.h>
+#include <unistd.h>
 #include "gekko/dol.h"
 #include "gekko/elf.h"
 #include "gekko/hardware_reg.h"
@@ -129,15 +130,23 @@ int main(int argc, char ** argv) {
 
 			gettimeofday(&postconv, NULL);
 
+			double convtimems = (postconv.tv_sec - thisblank.tv_sec) +
+			                   ((postconv.tv_usec - thisblank.tv_usec) * 0.000001);
+			convtimems *= 1000;
+
 			//double elapsedsec = (thisblank.tv_sec - startcycle.tv_sec) +
 			//                   ((thisblank.tv_usec - startcycle.tv_usec) * 0.000001);
 
 			double blanktimems = (thisblank.tv_sec - lastblank.tv_sec) +
 			                    ((thisblank.tv_usec - lastblank.tv_usec) * 0.000001);
 			blanktimems *= 1000;
-			double convtimems = (postconv.tv_sec - thisblank.tv_sec) +
-			                   ((postconv.tv_usec - thisblank.tv_usec) * 0.000001);
-			convtimems *= 1000;
+			if(blanktimems < 16.83333f) {
+				nanosleep(&((struct timespec){0, (16.83333f - (blanktimems + convtimems))*1000000}), NULL);
+				gettimeofday(&thisblank, NULL);
+				blanktimems = (thisblank.tv_sec - lastblank.tv_sec) +
+				             ((thisblank.tv_usec - lastblank.tv_usec) * 0.000001);
+				blanktimems *= 1000;
+			}
 
 			//char framedumpname[100];
 			//snprintf(framedumpname, 100, "%llu.bmp", numblanks);
