@@ -103,19 +103,19 @@ void opcode_execute(u32 opcode, u32 swopcode) {
 		ii_lhz, /* 101000 lhz */
 		ii_lhzu, /* 101001 lhzu */
 		ii_lha, /* 101010 lha */
-		ii_nop, /* 101011 lhau */
+		ii_lhau, /* 101011 lhau */
 		ii_sth, /* 101100 sth */
 		ii_sthu, /* 101101 sthu */
 		ii_lmw, /* 101110 lmw */
 		ii_stmw, /* 101111 stmw */
-		ii_nop, /* 110000 lfs */
+		ii_lfs, /* 110000 lfs */
 		ii_nop, /* 110001 lfsu */
 		ii_lfd, /* 110010 lfd */
 		ii_nop, /* 110011 lfdu */
 		ii_nop, /* 110100 stfs */
 		ii_nop, /* 110101 stfsu */
-		ii_nop, /* 110110 stfd */
-		ii_nop, /* 110111 stfdu */
+		ii_stfd, /* 110110 stfd */
+		ii_stfdu, /* 110111 stfdu */
 		ii_psq_l, /* 111000 */ 
 		ii_invalid, /* 111001 */
 		ii_invalid, /* 111010 */

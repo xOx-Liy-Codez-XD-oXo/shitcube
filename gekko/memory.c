@@ -27,7 +27,15 @@ void memory_freeArenas(void) {
 	mem_arenaB = NULL;
 }
 
-
+u64 memory_read64(u32 addr) {
+	/* printf("MEMORY read64 %08x  ", addr); */
+	addr &= ~0xF0000000;
+	if(addr > 25165824) {
+		printf("\nMEMORY unimpl read64  %08x", addr);
+		return 0x00000000;
+	}
+	return swaponle_u64(*(u64 *)((u8 *)mem_arenaA + addr));
+}
 
 u32 memory_read32(u32 addr) {
 	/* printf("MEMORY read32 %08x  ", addr); */

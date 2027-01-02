@@ -10,6 +10,7 @@ extern void * mem_arenaB;
 void memory_setupArenas(int system);
 void memory_freeArenas(void);
 
+u64 memory_read64(u32 addr);
 u32 memory_read32(u32 addr);
 u16 memory_read16(u32 addr);
 u8 memory_read8(u32 addr);

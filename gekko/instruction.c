@@ -554,6 +554,22 @@ void ii_dcbi(u32 opcode, u32 swopcode) {
 	cycles += 3;
 }
 
+void ii_divw(u32 opcode, u32 swopcode) {
+	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
+	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
+
+	s32 a = ((s32 *)gpr)[ra], b = ((s32 *)gpr)[rb];
+	((s32 *)gpr)[rd] = b ? a / b : 0;
+	if(oe) ii_xersetoverflow(b == 0);
+	if(rc) ii_cr0thing((s32)gpr[rd]);
+
+	#ifdef II_PRINT
+	printf("Divw, ");
+	#endif
+
+	cycles += 19;
+}
+
 void ii_divwu(u32 opcode, u32 swopcode) {
 	u8 ra = (swopcode >> 16) & 0x1F, rb = (swopcode >> 11) & 0x1F, rd = (swopcode >> 21) & 0x1F,
 	oe = (swopcode >> 10) & 1, rc = swopcode & 1;
@@ -698,17 +714,31 @@ void ii_lbzx(u32 opcode, u32 swopcode) {
 }
 
 void ii_lfd(u32 opcode, u32 swopcode) {
-	/* Todo actually do stuff */
-	/*
 	u8 ra = (swopcode >> 16) & 0x1F, rd = (swopcode >> 21) & 0x1F;
 	s16 d = swopcode & 0xFFFF;
 	u32 b, ea;
 	if(ra == 0) b = 0;
-	else b = ((u32 *)gpr)[ra];
+	else b = gpr[ra];
 	ea = b + d;
-	gpr[rd] = memory_read32(ea);*/
+	fpr[rd] = memory_read64(ea);
 	#ifdef II_PRINT
-	printf("Lfd, (STUB)");
+	printf("Lfd, ");
+	#endif
+
+	cycles += 2; /* 2:1 */
+}
+
+void ii_lfs(u32 opcode, u32 swopcode) {
+	u8 ra = (swopcode >> 16) & 0x1F, rd = (swopcode >> 21) & 0x1F;
+	s16 d = swopcode & 0xFFFF;
+	u32 b, ea;
+	if(ra == 0) b = 0;
+	else b = gpr[ra];
+	ea = b + d;
+	/*Todo do double/single conversion*/
+	fpr[rd] = memory_read32(ea);
+	#ifdef II_PRINT
+	printf("Lfs, ");
 	#endif
 
 	cycles += 2; /* 2:1 */
@@ -726,6 +756,24 @@ void ii_lha(u32 opcode, u32 swopcode) {
 
 	#ifdef II_PRINT
 	printf("Lha, ra 0x%x, rd 0x%x, d %d (0x%04x), ea 0x%08x. r%d now %08x", ra, rd, d, d, ea, rd, gpr[rd]);
+	#endif
+
+	cycles += 2; /* 2:1 */
+}
+
+void ii_lhau(u32 opcode, u32 swopcode) {
+	u8 ra = (swopcode >> 16) & 0x1F, rd = (swopcode >> 21) & 0x1F;
+	s16 d = swopcode & 0xFFFF, micro_liys;
+	u32 b, ea;
+	if(ra == 0) b = 0;
+	else b = gpr[ra];
+	ea = b + d;
+	micro_liys = memory_read16(ea);
+	((s32 *)gpr)[rd] = *((s16 *)&micro_liys);
+	gpr[ra] = ea;
+
+	#ifdef II_PRINT
+	printf("Lhau, ra 0x%x, rd 0x%x, d %d (0x%04x), ea 0x%08x. r%d now %08x", ra, rd, d, d, ea, rd, gpr[rd]);
 	#endif
 
 	cycles += 2; /* 2:1 */
@@ -1422,6 +1470,35 @@ void ii_stwx(u32 opcode, u32 swopcode) {
 	printf(" wants to store contents of gpr %d (%08x) at %08x", rs, gpr[rs], ea);
 	#endif
 	memory_write32(ea, gpr[rs]);
+
+	cycles += 2;
+}
+
+void ii_stfd(u32 opcode, u32 swopcode) {
+	u8 ra = (swopcode >> 16) & 0x1F, rs = (swopcode >> 21) & 0x1F;
+	s16 d = swopcode & 0xFFFF;
+	u32 ea = ((u32 *)gpr)[ra] + d;
+	#ifdef II_PRINT
+	printf("Stfd, ra 0x%x, rs 0x%x, d 0x%04x, ea 0x%08x", ra, rs, d, ea);
+	printf(" wants to store contents of fpr %d (%08x) at %08x", rs, gpr[rs], ea);
+	#endif
+	memory_write32(ea, fpr[rs]);
+	memory_write32(ea+4, fpr[rs]);
+
+	cycles += 2;
+}
+
+void ii_stfdu(u32 opcode, u32 swopcode) {
+	u8 ra = (swopcode >> 16) & 0x1F, rs = (swopcode >> 21) & 0x1F;
+	s16 d = swopcode & 0xFFFF;
+	u32 ea = ((u32 *)gpr)[ra] + d;
+	#ifdef II_PRINT
+	printf("Stfdu, ra 0x%x, rs 0x%x, d 0x%04x, ea 0x%08x", ra, rs, d, ea);
+	printf(" wants to store contents of fpr %d (%08x) at %08x and update gpr %d", rs, gpr[rs], ea, ra);
+	#endif
+	memory_write32(ea, fpr[rs]);
+	memory_write32(ea+4, fpr[rs]);
+	((u32 *)gpr)[ra] = ea;
 
 	cycles += 2;
 }

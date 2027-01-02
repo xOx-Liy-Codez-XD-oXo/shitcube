@@ -127,6 +127,7 @@ void interpreter_setup_tables(void) {
 	opcode_executetableb[459] = ii_divwu;
 	opcode_executetableb[467] = ii_mtspr;
 	opcode_executetableb[470] = ii_dcbi;
+	opcode_executetableb[491] = ii_divwu;
 	opcode_executetableb[536] = ii_srw;
 	opcode_executetableb[598] = ii_sync;
 	opcode_executetableb[792] = ii_sraw;

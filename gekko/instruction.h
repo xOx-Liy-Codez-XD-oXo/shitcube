@@ -31,6 +31,7 @@ void ii_cntlzw(u32 opcode, u32 swopcode);
 void ii_crxor(u32 opcode, u32 swopcode);
 void ii_dcbf(u32 opcode, u32 swopcode);
 void ii_dcbi(u32 opcode, u32 swopcode);
+void ii_divw(u32 opcode, u32 swopcode);
 void ii_divwu(u32 opcode, u32 swopcode);
 void ii_eieio(u32 opcode, u32 swopcode);
 void ii_extsb(u32 opcode, u32 swopcode);
@@ -41,6 +42,7 @@ void ii_lbz(u32 opcode, u32 swopcode);
 void ii_lbzu(u32 opcode, u32 swopcode);
 void ii_lbzx(u32 opcode, u32 swopcode);
 void ii_lha(u32 opcode, u32 swopcode);
+void ii_lhau(u32 opcode, u32 swopcode);
 void ii_lhz(u32 opcode, u32 swopcode);
 void ii_lhzu(u32 opcode, u32 swopcode);
 void ii_lhzx(u32 opcode, u32 swopcode);
@@ -92,18 +94,24 @@ void ii_xor(u32 opcode, u32 swopcode);
 void ii_xori(u32 opcode, u32 swopcode);
 void ii_xoris(u32 opcode, u32 swopcode);
 
-/* Float */
+/* Float arithmetic */
 
 void ii_fneg(u32 opcode, u32 swopcode);
 void ii_fnabs(u32 opcode, u32 swopcode);
-void ii_fmr(u32 opcode, u32 swopcode);
-void ii_lfd(u32 opcode, u32 swopcode);
 void ii_mtfsb1(u32 opcode, u32 swopcode);
 void ii_mtfsf(u32 opcode, u32 swopcode);
 
-/* Ps float */
+/* Float loadstore */
 
 void ii_psq_l(u32 opcode, u32 swopcode);
+void ii_stfd(u32 opcode, u32 swopcode);
+void ii_stfdu(u32 opcode, u32 swopcode);
+void ii_lfs(u32 opcode, u32 swopcode);
+void ii_lfd(u32 opcode, u32 swopcode);
+
+/* Float other */
+
+void ii_fmr(u32 opcode, u32 swopcode);
 void ii_ps_mr(u32 opcode, u32 swopcode);
 
 #endif
